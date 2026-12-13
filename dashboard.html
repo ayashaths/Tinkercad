@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D Design Studio – Teacher dashboard</title>
+<meta name="claude:search" content="Teacher dashboard for the 3D Design Studio student modelling app. Teachers enter a PIN to see every design students submitted to a Google Sheet as picture cards, filter by class, open a design in the 3D editor, and give a star score and written feedback. Includes a per-student summary table.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap">
+<style>
+:root{color-scheme:light;--bg:#eef2f8;--panel:#fff;--soft:#f3f6fb;--ink:#18213a;--mute:#5d6882;--line:#dde3ee;--blue:#2f6bff;--blue2:#e7efff;--green:#18b26b;--yellow:#ffc53d;--coral:#ff5a5f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:600 16px/1.5 Nunito,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.lucide{width:20px;height:20px;stroke-width:2.2}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10}
+.hin{max-width:1240px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:10px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:19px;text-decoration:none;color:inherit}
+.brand svg{width:34px;height:34px}
+.brand small{display:block;font-size:13px;color:var(--mute);font-weight:800;line-height:1}
+.sp{flex:1}
+.pill{display:inline-flex;align-items:center;gap:6px;height:42px;padding:0 15px;border-radius:999px;background:var(--soft);font-weight:800;white-space:nowrap;text-decoration:none;color:inherit}
+.pill:hover{background:var(--blue2);color:var(--blue)}
+.pill.pri{background:var(--blue);color:#fff}
+#upd{font-size:13px;color:var(--mute)}
+@media(max-width:640px){.pill .t,#upd{display:none}.pill{padding:0 12px}.brand{font-size:17px}}
+main{max-width:1240px;margin:0 auto;padding:20px 16px 60px}
+.card{background:var(--panel);border-radius:20px;padding:24px;box-shadow:0 1px 3px #0001}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.08;margin:0 0 6px;font-weight:900;letter-spacing:-.01em}
+.lead{color:var(--mute);margin:0 0 18px;max-width:62ch}
+.field{display:flex;flex-direction:column;gap:6px;font-weight:800;margin-bottom:14px}
+.field input,.field textarea,select,.search{border:2px solid var(--line);border-radius:12px;padding:10px 12px;font-size:16px;background:#fff}
+.field input:focus,.field textarea:focus{border-color:var(--blue);outline:none}
+.btn{height:46px;padding:0 20px;border-radius:12px;background:var(--soft);font-weight:900;display:inline-flex;align-items:center;gap:8px;justify-content:center;text-decoration:none;color:inherit}
+.btn.pri{background:var(--blue);color:#fff}
+.btn.pri:hover{background:#1f57e0}
+.btn.green{background:var(--green);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+.err{color:#d92d34;font-weight:800;min-height:1.5em;margin:6px 0 0}
+#screen-login .card,#screen-setup .card{max-width:520px;margin:6vh auto 0}
+ol.steps{padding-left:22px;margin:0 0 16px}ol.steps li{margin-bottom:8px}
+code{background:var(--soft);border-radius:6px;padding:1px 6px;font-size:14px;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+</style>
+<header><div class="hin">
+  <a class="brand" href="index.html"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3 36 12 20 21 4 12Z" fill="#ffc53d"/><path d="M4 12 20 21V38L4 29Z" fill="#ff5a5f"/><path d="M36 12 20 21V38L36 29Z" fill="#2f6bff"/></svg><span>3D Design Studio<small>Teacher dashboard</small></span></a>
+  <div class="sp"></div>
+  <span id="upd"></span>
+  <button class="pill" id="bRefresh" hidden><i data-lucide="refresh-cw"></i><span class="t">Refresh</span></button>
+  <a class="pill" href="index.html"><i data-lucide="box"></i><span class="t">Open studio</span></a>
+  <button class="pill" id="bOut" hidden><i data-lucide="log-out"></i><span class="t">Sign out</span></button>
+</div></header>
+
+<main>
+<section id="screen-setup" hidden><div class="card">
+  <h1>Connect your Google Sheet</h1>
+  <p class="lead">Student designs are saved in a Google Sheet that you own. Do this once:</p>
+  <ol class="steps">
+    <li>Create a Google Sheet, then open <b>Extensions → Apps Script</b>.</li>
+    <li>Paste in <code>Code.gs</code>, change <code>TEACHER_PIN</code>, and save.</li>
+    <li><b>Deploy → New deployment → Web app</b>. Execute as <b>Me</b>, access <b>Anyone</b>. Copy the Web app URL.</li>
+    <li>Paste the URL into <code>config.js</code> and upload it with the website, so students can submit.</li>
+  </ol>
+  <label class="field">Or paste the Web app URL here to use this dashboard on this computer now<input id="setupUrl" placeholder="https://script.google.com/macros/s/…/exec" inputmode="url"></label>
+  <button class="btn pri" id="bSetup">Connect</button>
+  <p class="err" id="setupErr" role="alert"></p>
+</div></section>
+
+<section id="screen-login" hidden><div class="card">
+  <h1>Teacher sign-in</h1>
+  <p class="lead">Type the teacher PIN you set in the Google Apps Script.</p>
+  <form id="loginForm"><label class="field">Teacher PIN<input id="pin" type="password" autocomplete="current-password" inputmode="numeric" required></label>
+  <button class="btn pri" type="submit" id="bLogin">Open dashboard</button></form>
+  <p class="err" id="loginErr" role="alert"></p>
+</div></section>
+
+<style>
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0 20px}
+.stat{background:var(--panel);border-radius:18px;padding:16px 18px}
+.stat b{display:block;font-size:clamp(28px,4vw,40px);line-height:1;font-weight:900;color:var(--blue)}
+.stat:nth-child(2) b{color:#f79009}.stat:nth-child(3) b{color:var(--green)}.stat:nth-child(4) b{color:#8e44e8}
+.stat span{font-weight:800;color:var(--mute);font-size:14px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;flex:1 1 100%}
+.chip{height:38px;padding:0 14px;border-radius:999px;background:var(--panel);font-weight:800;border:2px solid var(--line)}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.search{flex:1 1 220px;height:44px}
+select{height:44px}
+.tabs{display:flex;background:var(--panel);border-radius:12px;padding:4px;gap:4px}
+.tabs button{height:36px;padding:0 14px;border-radius:9px;font-weight:900}
+.tabs button.on{background:var(--blue);color:#fff}
+@media(max-width:700px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section id="screen-main" hidden>
+  <h1 id="mainTitle">Class submissions</h1>
+  <p class="lead" id="mainLead"></p>
+  <div class="stats" id="stats"></div>
+  <div class="bar">
+    <div class="chips" id="chips"></div>
+    <input class="search" id="q" type="search" placeholder="Search student or design" aria-label="Search">
+    <select id="show" aria-label="Show"><option value="all">All designs</option><option value="todo">Not marked yet</option><option value="done">Marked</option></select>
+    <select id="sort" aria-label="Sort"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="name">Student A–Z</option></select>
+    <div class="tabs" role="tablist"><button class="on" data-tab="cards" role="tab">Designs</button><button data-tab="students" role="tab">Students</button></div>
+  </div>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.sub{background:var(--panel);border-radius:18px;overflow:hidden;text-align:left;display:flex;flex-direction:column;box-shadow:0 1px 3px #0001;border:2px solid transparent;padding:0}
+.sub:hover{border-color:var(--blue)}
+.sub .pic{aspect-ratio:3/2;width:100%;object-fit:cover;background:#e3effc;display:block}
+.sub .in{padding:10px 14px 14px;display:flex;flex-direction:column;gap:2px}
+.sub .dn{font-weight:900;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sub .who{color:var(--mute);font-weight:800;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sub .meta{display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:13px;color:var(--mute);font-weight:800;gap:6px}
+.stars{color:#f5a400;letter-spacing:1px;font-size:16px;white-space:nowrap}
+.todo{background:#fff4dc;color:#a86500;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:900;white-space:nowrap}
+.empty{background:var(--panel);border-radius:18px;padding:40px 20px;text-align:center;color:var(--mute);font-weight:800}
+table{width:100%;border-collapse:collapse;background:var(--panel);border-radius:18px;overflow:hidden}
+th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--mute);font-weight:900;background:var(--soft)}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 14px;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-7.5em;color:var(--mute);font-weight:800}}
+</style>
+  <div id="cards" class="grid"></div>
+  <div id="students" hidden></div>
+</section>
+</main>
+
+<style>
+#modal{position:fixed;inset:0;background:#0f172a8c;z-index:50;display:none;align-items:center;justify-content:center;padding:14px}
+#modal.open{display:flex}
+.mbox{background:#fff;border-radius:22px;width:min(900px,100%);max-height:92vh;overflow:auto;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+.mpic{background:#e3effc;display:flex;align-items:center;justify-content:center;min-height:240px}
+.mpic img{width:100%;height:100%;object-fit:contain;max-height:70vh}
+.mtext{padding:20px 22px;display:flex;flex-direction:column;gap:10px}
+.mtop{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.mtop h2{margin:0;font-size:26px;line-height:1.1;font-weight:900;overflow-wrap:anywhere}
+.x{width:44px;height:44px;border-radius:50%;background:var(--soft);display:grid;place-items:center;flex:none}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.facts div{background:var(--soft);border-radius:12px;padding:8px 10px;font-size:13px;color:var(--mute);font-weight:800}
+.facts b{display:block;color:var(--ink);font-size:18px}
+.msg{background:#fff8e5;border-radius:12px;padding:10px 12px;font-size:15px;overflow-wrap:anywhere}
+.rate{display:flex;gap:4px}
+.rate button{width:44px;height:44px;font-size:30px;line-height:1;color:#d0d6e2}
+.rate button.on{color:#f5a400}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-weight:800;z-index:90;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.show{opacity:1}
+@media(max-width:760px){.mbox{grid-template-columns:1fr}.mpic{min-height:180px}}
+</style>
+<div id="modal" role="dialog" aria-modal="true" aria-labelledby="dTitle"><div class="mbox">
+  <div class="mpic"><img id="dPic" alt="Picture of the student's design"></div>
+  <div class="mtext">
+    <div class="mtop"><div><h2 id="dTitle"></h2><div id="dWho" style="color:var(--mute);font-weight:800"></div></div><button class="x" id="dClose" aria-label="Close"><i data-lucide="x"></i></button></div>
+    <div class="facts" id="dFacts"></div>
+    <div class="msg" id="dMsg" hidden></div>
+    <div class="acts"><button class="btn pri" id="dOpen"><i data-lucide="box"></i>Open in 3D Studio</button><button class="btn" id="dDl"><i data-lucide="download"></i>Project file</button></div>
+    <div style="font-weight:900;margin-top:6px">Score</div>
+    <div class="rate" id="dRate" role="radiogroup" aria-label="Score out of 5"></div>
+    <label class="field" style="margin:0">Feedback for the student<textarea id="dFb" rows="3" maxlength="1000" placeholder="What went well, and one thing to improve"></textarea></label>
+    <div class="acts"><button class="btn green" id="dSave"><i data-lucide="check"></i>Save mark</button></div>
+    <p class="err" id="dErr" role="alert"></p>
+  </div>
+</div></div>
+<div id="toast" role="status"></div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const icons=()=>{try{lucide.createIcons()}catch(e){}};
+let toastT;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2000)};
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const validUrl=u=>/^https:\/\/script\.google(usercontent)?\.com\/.+/.test(u||'');
+let URLX=((window.DS_CONFIG&&window.DS_CONFIG.sheetUrl)||'').trim()||store.get('ds3d-sheet')||'';
+let PIN='';try{PIN=sessionStorage.getItem('ds3d-pin')||''}catch(e){}
+let rows=[],cls='all',tab='cards',cur=null,timer=null;
+
+function show(id){['setup','login','main'].forEach(s=>$('#screen-'+s).hidden=s!==id);$('#bRefresh').hidden=$('#bOut').hidden=id!=='main'}
+async function api(params){
+  const u=URLX+(URLX.includes('?')?'&':'?')+new URLSearchParams(params);
+  let r;try{r=await fetch(u)}catch(e){throw new Error('Could not reach the Google Sheet. Check the internet connection and the Web app URL.')}
+  let j;try{j=await r.json()}catch(e){throw new Error('The Web app did not answer correctly. Check it is deployed with access “Anyone”.')}
+  if(!j.ok)throw new Error(j.error||'Something went wrong');return j;
+}
+async function post(body){
+  const r=await fetch(URLX,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});
+  const j=await r.json();if(!j.ok)throw new Error(j.error||'Could not save');return j;
+}
+
+/* setup */
+$('#bSetup').onclick=async()=>{
+  const u=$('#setupUrl').value.trim();const e=$('#setupErr');
+  if(!validUrl(u)){e.textContent='That doesn’t look like an Apps Script Web app URL (it starts with https://script.google.com/).';return}
+  URLX=u;try{await api({action:'ping'});store.set('ds3d-sheet',u);e.textContent='';show('login');$('#pin').focus()}catch(err){e.textContent=err.message}
+};
+/* login */
+$('#loginForm').addEventListener('submit',async ev=>{
+  ev.preventDefault();const b=$('#bLogin');b.disabled=true;b.textContent='Checking…';$('#loginErr').textContent='';
+  try{PIN=$('#pin').value.trim();await load();try{sessionStorage.setItem('ds3d-pin',PIN)}catch(e){}show('main')}
+  catch(err){$('#loginErr').textContent=err.message==='Wrong PIN'?'That PIN is not right. Try again.':err.message;PIN=''}
+  b.disabled=false;b.textContent='Open dashboard';
+});
+$('#bOut').onclick=()=>{PIN='';try{sessionStorage.removeItem('ds3d-pin')}catch(e){}rows=[];clearInterval(timer);$('#pin').value='';show('login')};
+$('#bRefresh').onclick=()=>load().then(()=>toast('Up to date')).catch(e=>toast(e.message));
+
+async function load(){
+  const j=await api({action:'list',key:PIN});rows=Array.isArray(j.rows)?j.rows:[];
+  $('#upd').textContent='Updated '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+  render();clearInterval(timer);timer=setInterval(()=>{if(!document.hidden&&!$('#modal').classList.contains('open'))load().catch(()=>{})},60000);
+}
+
+/* rendering */
+const when=t=>{const d=new Date(t);if(isNaN(d))return'';const m=(Date.now()-d)/6e4;if(m<1)return'just now';if(m<60)return Math.round(m)+' min ago';if(m<1440)return Math.round(m/60)+' h ago';return d.toLocaleDateString([],{day:'numeric',month:'short'})};
+const stars=n=>n?'★'.repeat(n)+'☆'.repeat(5-n):'';
+const safePic=t=>/^data:image\/(jpeg|png);base64,/.test(t||'')?t:'';
+function filtered(){
+  const q=$('#q').value.trim().toLowerCase(),sh=$('#show').value,so=$('#sort').value;
+  let r=rows.filter(x=>(cls==='all'||x.cls===cls)&&(!q||(x.student+' '+x.design).toLowerCase().includes(q))&&(sh==='all'||(sh==='todo'?!x.score:!!x.score)));
+  if(so==='old')r=[...r].reverse();if(so==='name')r=[...r].sort((a,b)=>a.student.localeCompare(b.student));
+  return r;
+}
+function render(){
+  const classes=[...new Set(rows.map(r=>r.cls).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+  if(cls!=='all'&&!classes.includes(cls))cls='all';
+  const inCls=rows.filter(r=>cls==='all'||r.cls===cls);
+  const students=new Set(inCls.map(r=>r.student.toLowerCase()+'|'+r.cls)).size;
+  const marked=inCls.filter(r=>r.score).length;
+  const holes=inCls.filter(r=>r.holes>0).length;
+  $('#mainTitle').textContent=cls==='all'?'Class submissions':'Class '+cls;
+  $('#mainLead').textContent=inCls.length?`${inCls.length} design${inCls.length>1?'s':''} from ${students} student${students>1?'s':''}. ${inCls.length-marked} still to mark.`:'No designs yet. When students press Submit in the studio, their work appears here.';
+  $('#stats').innerHTML=[[inCls.length,'Designs submitted'],[students,'Students'],[marked,'Marked'],[holes,'Use holes']].map(([n,l])=>`<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('');
+  $('#chips').innerHTML=['all',...classes].map(c=>`<button class="chip ${c===cls?'on':''}" data-c="${esc(c)}">${c==='all'?'All classes':esc(c)}</button>`).join('');
+  const list=filtered();
+  $('#cards').hidden=tab!=='cards';$('#students').hidden=tab!=='students';
+  if(tab==='cards'){
+    $('#cards').innerHTML=list.length?list.map(r=>`<button class="sub" data-id="${esc(r.id)}"><img class="pic" alt=""><div class="in"><div class="dn">${esc(r.design||'Untitled')}</div><div class="who">${esc(r.student)} · ${esc(r.cls)}</div><div class="meta"><span>${esc(when(r.time))} · ${r.objects} shapes${r.holes?` · ${r.holes} hole${r.holes>1?'s':''}`:''}</span>${r.score?`<span class="stars" aria-label="${r.score} out of 5">${stars(r.score)}</span>`:'<span class="todo">To mark</span>'}</div></div></button>`).join(''):`<div class="empty" style="grid-column:1/-1">${rows.length?'No designs match these filters.':'No designs yet. When students press <b>Submit</b> in the studio, their work appears here.'}</div>`;
+    $$('#cards .sub').forEach(b=>{const r=rows.find(x=>x.id===b.dataset.id);const p=safePic(r&&r.thumb);if(p)b.querySelector('img').src=p});
+  }else{
+    const by=new Map();for(const r of list){const k=r.student.toLowerCase()+'|'+r.cls;if(!by.has(k))by.set(k,{student:r.student,cls:r.cls,n:0,last:r.time,scores:[]});const o=by.get(k);o.n++;if(new Date(r.time)>new Date(o.last))o.last=r.time;if(r.score)o.scores.push(r.score)}
+    const st=[...by.values()].sort((a,b)=>a.cls.localeCompare(b.cls,undefined,{numeric:true})||a.student.localeCompare(b.student));
+    $('#students').innerHTML=st.length?`<table class="stack"><thead><tr><th>Student</th><th>Class</th><th>Designs</th><th>Average score</th><th>Last submitted</th></tr></thead><tbody>${st.map(s=>{const avg=s.scores.length?(s.scores.reduce((a,b)=>a+b,0)/s.scores.length):0;return`<tr><td data-l="Student"><b>${esc(s.student)}</b></td><td data-l="Class">${esc(s.cls)}</td><td data-l="Designs" class="n">${s.n}</td><td data-l="Average">${avg?`<span class="stars">${stars(Math.round(avg))}</span> ${avg.toFixed(1)}`:'<span class="todo">Not marked</span>'}</td><td data-l="Last">${esc(when(s.last))}</td></tr>`}).join('')}</tbody></table>`:'<div class="empty">No students to show.</div>';
+  }
+}
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b){cls=b.dataset.c;render()}});
+['q','show','sort'].forEach(id=>$('#'+id).addEventListener('input',render));
+$$('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;$$('[data-tab]').forEach(x=>x.classList.toggle('on',x===b));render()});
+$('#cards').addEventListener('click',e=>{const b=e.target.closest('.sub');if(b)openDetail(b.dataset.id)});
+
+/* detail */
+let score=0;
+function setRate(n){score=n;$$('#dRate button').forEach((b,i)=>{b.classList.toggle('on',i<n);b.setAttribute('aria-checked',i+1===n)})}
+$('#dRate').innerHTML=[1,2,3,4,5].map(n=>`<button role="radio" aria-label="${n} star${n>1?'s':''}" data-s="${n}">★</button>`).join('');
+$('#dRate').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b)setRate(+b.dataset.s===score?0:+b.dataset.s)});
+function openDetail(id){
+  cur=rows.find(r=>r.id===id);if(!cur)return;
+  const p=safePic(cur.thumb);$('#dPic').src=p||'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
+  $('#dTitle').textContent=cur.design||'Untitled';
+  $('#dWho').textContent=`${cur.student} · ${cur.cls} · ${new Date(cur.time).toLocaleString([],{dateStyle:'medium',timeStyle:'short'})}`;
+  $('#dFacts').innerHTML=[[cur.objects,'Shapes'],[cur.holes,'Holes'],[cur.groups,'Groups']].map(([n,l])=>`<div><b>${n}</b>${l}</div>`).join('')+`<div style="grid-column:1/-1"><b>${esc(cur.size||'–')} mm</b>Size W × D × H</div>`;
+  $('#dMsg').hidden=!cur.note;$('#dMsg').textContent=cur.note?'Message: '+cur.note:'';
+  setRate(cur.score||0);$('#dFb').value=cur.feedback||'';$('#dErr').textContent='';
+  $('#modal').classList.add('open');$('#dClose').focus();
+}
+const closeDetail=()=>$('#modal').classList.remove('open');
+$('#dClose').onclick=closeDetail;
+$('#modal').addEventListener('pointerdown',e=>{if(e.target.id==='modal')closeDetail()});
+addEventListener('keydown',e=>{if(e.key==='Escape')closeDetail()});
+async function getProject(){const j=await api({action:'project',key:PIN,id:cur.id});return JSON.parse(j.project)}
+$('#dOpen').onclick=async()=>{
+  const b=$('#dOpen');b.disabled=true;$('#dErr').textContent='';
+  const w=window.open('','_blank');
+  try{const pr=await getProject();pr.title=`${cur.student} – ${cur.design}`;store.set('ds3d-review',JSON.stringify(pr));
+    if(w)w.location.href='index.html#review';else location.href='index.html#review'}
+  catch(err){if(w)w.close();$('#dErr').textContent=err.message}
+  b.disabled=false;
+};
+$('#dDl').onclick=async()=>{
+  $('#dErr').textContent='';
+  try{const pr=await getProject();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(pr)],{type:'application/json'}));a.download=`${cur.student}-${cur.design}`.replace(/[^\p{L}\p{N} _.-]+/gu,'').replace(/\s+/g,'_')+'.json';document.body.appendChild(a);a.click();a.remove();toast('Downloading project file – import it in the studio')}
+  catch(err){$('#dErr').textContent=err.message}
+};
+$('#dSave').onclick=async()=>{
+  const b=$('#dSave');b.disabled=true;$('#dErr').textContent='';
+  try{await post({action:'grade',key:PIN,id:cur.id,score,feedback:$('#dFb').value.trim()});cur.score=score||null;cur.feedback=$('#dFb').value.trim();render();toast('Mark saved to the Google Sheet');closeDetail()}
+  catch(err){$('#dErr').textContent=err.message}
+  b.disabled=false;
+};
+
+/* start */
+icons();
+if(!validUrl(URLX))show('setup');
+else if(PIN){load().then(()=>show('main')).catch(()=>{PIN='';show('login')})}
+else show('login');
+}
+</script>
+</body>
+</html>
